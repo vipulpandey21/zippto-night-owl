@@ -1,0 +1,25 @@
+question,item,value,query_file
+1,Delivered orders,316981.0,sql/questions/q01.sql
+2,Bengaluru,32123771.74,sql/questions/q02.sql
+2,Mumbai,29164027.49,sql/questions/q02.sql
+2,Gurugram,17017372.66,sql/questions/q02.sql
+2,Hyderabad,16815852.52,sql/questions/q02.sql
+3,Night share %,16.89,sql/questions/q03.sql
+4,Night AOV,475.08,sql/questions/q04.sql
+4,Day AOV,575.3,sql/questions/q04.sql
+5,Night on-time %,80.31,sql/questions/q05.sql
+5,Day on-time %,66.58,sql/questions/q05.sql
+6,Night CM per order,-21.52,sql/questions/q06.sql
+6,Day CM per order,97.17,sql/questions/q06.sql
+7,Hyderabad,-52.14,sql/questions/q07.sql
+7,Gurugram,-50.65,sql/questions/q07.sql
+7,Mumbai,-9.41,sql/questions/q07.sql
+7,Bengaluru,-1.77,sql/questions/q07.sql
+8,Night repeat rate %,85.72,sql/questions/q08.sql
+9,Night refund rate %,2.72,sql/questions/q09.sql
+9,Day refund rate %,1.81,sql/questions/q09.sql
+10,Duplicate rows removed,3702.0,sql/questions/q10.sql
+11,Raw rows in UTC,102224.0,sql/questions/q11.sql
+12,Free delivery: night orders per user,0.7467,sql/questions/q12.sql
+12,Control: night orders per user,0.6501,sql/questions/q12.sql
+12,Lift %,14.85,sql/questions/q12.sql

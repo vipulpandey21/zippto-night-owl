@@ -1,0 +1,9 @@
+issue,rows_affected,fix,rows_before,rows_after
+Duplicate order rows,3702,Keep one row per order_id,340249,336547
+"Test orders (is_test, customer C_TEST_QA)",900,Remove,336547,335647
+City spellings (13 variants of 4 cities),102359,"Trim, lower-case, map to 4 names",335647,335647
+  of which hidden trailing spaces,20665,trim() before mapping,335647,335647
+UTC timestamps mixed with IST,102224,Add 5h30m to legacy_pos rows,335647,335647
+  delivered orders that change day/night after the fix,15619,Classify on IST only,335647,335647
+Refunds stored as negative rows,10005,"Move to a refunds table, link to original order",335647,325642
+Cancelled orders,8661,Exclude: only delivered orders count,325642,316981

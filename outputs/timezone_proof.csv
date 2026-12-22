@@ -1,0 +1,4 @@
+check,without_fix,with_fix
+"Orders at 04:00-06:00, when stores are shut",8647,0
+Night orders before nights launched,3413,0
+Orders saved by both systems with two different times,1547,0
