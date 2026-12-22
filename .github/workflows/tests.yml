@@ -10,16 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements-dev.txt
+      - run: cp -r outputs published
       - run: python src/pipeline.py
       - run: python src/experiment.py
       - run: python src/economics.py
       - run: python src/make_report.py
       - run: pytest -q
       - name: Published numbers match a fresh rebuild
-        run: git diff --exit-code -- outputs
+        run: python tests/compare_outputs.py published
