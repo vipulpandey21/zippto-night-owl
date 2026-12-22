@@ -1,0 +1,5 @@
+check,result,p_value
+Users: free delivery / control,"21,098 / 20,902",0.33887923920748797
+City mix,chi-square across 4 cities,0.4924894781041237
+Pre-launch orders per user,3.408 vs 3.414,0.8256803191662926
+Pre-launch GMV per user,1961.779 vs 1972.911,0.5337197187984861
