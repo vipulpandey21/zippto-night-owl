@@ -212,6 +212,14 @@ with tabs[2]:
     st.caption("The brief's margin leaves refunds out. If each refund cost the full order value, no night plan would make money.")
     rf = table("econ_refund_scenarios").set_index("assumption").map(big_rupees).reset_index()
     st.dataframe(rf.rename(columns={"assumption": "If...", "today": "Today", "all_16_stores": "All 16 stores, all pay", "bengaluru_mumbai_only": "Bengaluru and Mumbai only", "recommended": "Recommended"}), hide_index=True, width="stretch")
+    st.subheader("What the NIGHT15 discount does to each plan")
+    pr = table("econ_promo").set_index("group")
+    code, none = pr.loc["NIGHT15"], pr.loc["No code"]
+    st.caption(f"{code.share_pct:.0f}% of night orders use this code. The brief's margin counts 22% of each discount. If Zippto pays all of it, the recommended plan loses money.")
+    ds = table("econ_discount_scenarios").set_index("assumption").map(big_rupees).reset_index()
+    st.dataframe(ds.rename(columns={"assumption": "If...", "today": "Today", "all_16_stores": "All 16 stores, all pay", "bengaluru_mumbai_only": "Bengaluru and Mumbai only", "recommended": "Recommended"}), hide_index=True, width="stretch")
+    st.markdown(f"NIGHT15 orders are not bigger ({rupees(code.aov)} against {rupees(none.aov)}), and users whose first night order used it do not come back more ({code.ordered_again_pct:.1f}% against {none.ordered_again_pct:.1f}%). "
+                "The code was not given at random, so test it before stopping it for everyone.")
     st.subheader("Margin per order by hour band and city (₹)")
     bc = table("econ_by_band_city").pivot(index="hour_band", columns="city", values="cm").reindex(list(BANDS)).rename_axis("Hour band")
     st.dataframe(bc.style.format("{:.2f}"), width="stretch")
