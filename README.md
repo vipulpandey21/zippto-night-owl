@@ -46,7 +46,7 @@ streamlit run app.py        # dashboard
 | `sql/questions/` | One query for each of the 12 questions |
 | `src/pipeline.py` | Runs the SQL in DuckDB and writes `outputs/` and `data/` |
 | `src/experiment.py` | Randomisation checks, effects with confidence intervals, novelty test |
-| `src/economics.py` | Margin by city and hour, break-even, day-order spillover, 4-week forecast |
+| `src/economics.py` | Margin by city and hour, break-even, refund and discount risk, day-order spillover, 4-week forecast |
 | `src/ask.py` | Turns a plain-English question into one SQL query, using fixed rules |
 | `app.py` | Streamlit dashboard |
 | `tests/test_answers.py` | Second calculation of every answer, sharing no code with the SQL |
@@ -57,3 +57,4 @@ streamlit run app.py        # dashboard
 - Margin = 22% × (GMV - discount) + delivery fee - rider - packaging - night store cost.
 - Night store cost is ₹2,300 per night-enabled store per night, shared by that store-night's orders.
 - A refund belongs to the order it refunds, not to the time it was booked.
+- The margin counts 22% of each discount, as in the brief. [econ_discount_scenarios.csv](outputs/econ_discount_scenarios.csv) shows each plan if Zippto pays the full NIGHT15 discount instead.

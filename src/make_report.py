@@ -67,6 +67,8 @@ def main():
     freq = eff.loc["Frequency: night orders per assigned user"]
     conv = eff.loc["Conversion: % users with a night order"]
     sens, rf = read("econ_refund_sensitivity").night_cm_per_order, read("econ_refund_scenarios")
+    ds, promo = read("econ_discount_scenarios"), read("econ_promo").set_index("group")
+    code, none = promo.loc["NIGHT15"], promo.loc["No code"]
     sp = read("bonus_day_spillover").iloc[3]
     m_free, m_ctl = eff.loc["Night margin per order before store cost (Rs)", ["free", "control"]]
     story = []
@@ -97,6 +99,8 @@ def main():
                   f"<b>Users losing a free fee may react worse than users who never had it.</b> Charging them still pays unless they cut night orders by more than {100 * (1 - m_free / m_ctl):.0f}%.<br/>"
                   f"<b>Refunds could change the decision.</b> The margin formula leaves them out. If a refund costs us only our 22% margin, the plan still earns {lakh(rf.recommended[1])}. If it costs the full order value, "
                   f"the plan loses {lakh(-rf.recommended[2])} and no night plan makes money. Finance should confirm which is true before you approve.<br/>"
+                  f"<b>So could the NIGHT15 discount.</b> {code.share_pct:.0f}% of night orders use this code, and the formula counts only 22% of each discount. If we pay all of it, the plan loses {lakh(-ds.recommended[1])}. "
+                  "The code does not come with bigger orders or more returning users, so switch it off for a random half of users during the trial.<br/>"
                   "<b>Some night orders may be moved, not new.</b> Day orders held steady after launch, which suggests they are new. But every user got nights at once, so the data cannot prove it.", P),
         Paragraph("What Growth gets right, and what it does not", H2),
         Paragraph(f"Night users do come back: {repeat:.0f}% order at night again, and {s['early_users_active_weeks_7_8_pct']:.0f}% of those who started in weeks 1 and 2 still order at night in weeks 7 and 8. "
@@ -166,7 +170,13 @@ def main():
         Paragraph("What refunds do to each plan (night margin per 8 weeks)", H2),
         grid([["If...", "Today", "All 16 stores, all pay", "Bengaluru and Mumbai only", "Recommended"]] +
              [[r.assumption, lakh(r.today), lakh(r.all_16_stores), lakh(r.bengaluru_mumbai_only), lakh(r.recommended)] for r in rf.itertuples()], [54, 23, 33, 32, 28]), Spacer(1, 4),
-        Paragraph(f"Per night order, refunds move today's margin from {rs(sens[0])} to between {rs(sens[1])} and {rs(sens[2])}.", P), PageBreak())
+        Paragraph(f"Per night order, refunds move today's margin from {rs(sens[0])} to between {rs(sens[1])} and {rs(sens[2])}.", P),
+        Paragraph("What the NIGHT15 discount does to each plan (night margin per 8 weeks)", H2),
+        grid([["If...", "Today", "All 16 stores, all pay", "Bengaluru and Mumbai only", "Recommended"]] +
+             [[r.assumption, lakh(r.today), lakh(r.all_16_stores), lakh(r.bengaluru_mumbai_only), lakh(r.recommended)] for r in ds.itertuples()], [54, 23, 33, 32, 28]), Spacer(1, 4),
+        Paragraph(f"NIGHT15 takes 15% off, up to ₹75, on {code.orders:,.0f} night orders ({rs(code.discount)} each on average). These orders are not bigger ({rs(code.aov, 0)} against {rs(none.aov, 0)}). Users whose first night order used it do not come back more "
+                  f"({code.ordered_again_pct:.1f}% against {none.ordered_again_pct:.1f}%, difference {code.again_gap:+.1f} points, 95% CI {code.again_low:+.1f} to {code.again_high:+.1f}). "
+                  f"With everyone paying ₹25, stopping the code pays off unless it loses more than {code.can_lose_pct:.0f}% of these orders. The code was not given at random, so this needs a test.", P), PageBreak())
 
     # ------------------------------------------------------------------ experiment
     fig, ax = axes(6.6, 2.6)
@@ -229,6 +239,7 @@ def main():
         Paragraph("<b>A blind check.</b> I gave another AI (Kimi) only the raw files, without my answers. It matched me on 8 questions. On Q6 and Q7 it counted 57 nights, but 23 November has refunds and no orders. On Q9 it used the refund's own time and swapped the night and day labels. "
                   "I kept my answers, but the comparison showed that my note on Q9 was wrong, and I corrected it.", P),
         Paragraph("<b>A mistake in the method.</b> The first habit table, written with Claude Code, compared only users who started in weeks 1 and 2. A second review by Claude Code and DeepSeek questioned it, and the data showed the problem: free delivery had changed who started (13.6% against 11.3%). The table now compares all assigned users. The conclusion did not change.", P),
+        Paragraph("<b>A gap found late.</b> The AI reviews on 22 December led to many checks, but none measured who pays for the NIGHT15 discount. Claude Code measured it on 24 December, when I asked for one more check against the brief. It is now a risk in the memo, because it can turn the plan from a gain into a loss.", P),
         Paragraph("<b>How the final numbers are checked.</b> tests/test_answers.py recalculates all 12 answers from the raw files in pandas. It shares no code with the SQL and takes the city from the store list instead of the messy column. Both versions agree. The experiment intervals were also checked by resampling users 1,000 times, and matched.", P), PageBreak())
 
     # ------------------------------------------------------------------ appendix
