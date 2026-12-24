@@ -194,6 +194,24 @@ def test_refund_risk_and_time_zone_proof(pdf):
     assert len(both) == 1547 and ((both.t - both.u) == pd.Timedelta(minutes=330)).all()
 
 
+def test_night15_discount_risk(pdf):
+    """The discount table in the memo and report, recalculated from the raw files."""
+    n = pdf[3][pdf[3].night].copy()
+    e = pd.read_csv(RAW / "experiment_assignment.csv").merge(pd.read_csv(RAW / "customers.csv")[["customer_id", "city"]], on="customer_id")
+    c = n[n.customer_id.map(e.set_index("customer_id").experiment_group) == "control"]
+    scale = e.groupby("city").experiment_group.apply(lambda g: len(g) / (g == "control").sum())
+    table = pd.read_csv(ROOT / "outputs" / "econ_discount_scenarios.csv")
+    for i, share in enumerate((0.22, 1, 0)):           # share of each discount that Zippto pays
+        v = lambda x: 0.22 * x.gmv - share * x.discount + x.delivery_fee - 58 - 7
+        close((v(c).groupby(c.city).sum() * scale).sum() - 12 * 56 * 2300, table.recommended[i], 1)
+        close(v(n).sum() - 16 * 56 * 2300, table.today[i], 1)
+    p = pd.read_csv(ROOT / "outputs" / "econ_promo.csv").set_index("group")
+    coded = n[n.promo_code == "NIGHT15"]
+    assert p.orders["NIGHT15"] == len(coded) and p.orders.sum() == len(n)
+    assert n[n.promo_code != "NIGHT15"].discount.eq(0).all()      # every night discount comes from this code
+    close(p.aov["NIGHT15"], coded.gmv.mean()); close(p.discount["NIGHT15"], coded.discount.mean())
+
+
 def test_every_row_has_a_city_and_totals_add_up():
     o = pd.read_parquet(ROOT / "data" / "orders_clean.parquet")
     assert o.city.notna().all() and o.city.nunique() == 4 and o.order_id.is_unique

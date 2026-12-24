@@ -77,6 +77,15 @@ def economics(post, sn):
                             **{p: sum(per_city[c] - n * NIGHTS * STORE_COST for c, n in s.items()) for p, s in plans.items()}})
     pd.DataFrame(refund_rows).to_csv(OUT / "econ_refund_scenarios.csv", index=False)
 
+    # NIGHT15 discounts. The brief's margin charges 22% of a discount. If Zippto funds it alone, the other 78% is a cost too.
+    discount_rows = []
+    for label, extra in (("Discounts cost us 22%, as in the brief", 0), ("We pay the full discount", 0.78), ("NIGHT15 stopped, no orders lost", -0.22)):
+        per_city = (paid.variable_cm - extra * paid.discount).groupby(paid.city).sum() * scale
+        discount_rows.append({"assumption": label, "today": (night.cm - extra * night.discount).sum(),
+                              **{p: sum(per_city[c] - n * NIGHTS * STORE_COST for c, n in s.items()) for p, s in plans.items()}})
+    pd.DataFrame(discount_rows).to_csv(OUT / "econ_discount_scenarios.csv", index=False)
+    promo(night)
+
     # Does the recommendation depend on the launch weeks? Rebuild it from each half, scaled to 8 weeks.
     half_rows = []
     for label, lo, hi in (("Weeks 1-4 only", 9, 12), ("Weeks 5-8 only", 13, 16)):
@@ -99,6 +108,27 @@ def economics(post, sn):
     pd.DataFrame([{"gap": np.median(gap), "low": np.percentile(gap, 2.5), "high": np.percentile(gap, 97.5),
                    "chance_hyderabad_worse_pct": 100 * (gap < 0).mean()}]).to_csv(OUT / "econ_q7_gap.csv", index=False)
     return pd.DataFrame(rows)
+
+
+def promo(night):
+    """Does NIGHT15 bring bigger orders or users who return more? The code was not random, so this is a comparison, not proof."""
+    first = night.sort_values("ts_ist").groupby("customer_id").agg(code=("promo_code", lambda v: pd.notna(v.iloc[0])), orders=("gmv", "size"), week=("week_no", "first"))
+    first = first[first.week <= 12]              # at least 4 weeks left to come back
+    rows = []
+    for label, used in (("NIGHT15", True), ("No code", False)):
+        g, f = night[night.promo_code.notna() == used], first[first.code == used]
+        rows.append({"group": label, "orders": len(g), "share_pct": 100 * len(g) / len(night), "aov": g.gmv.mean(), "discount": g.discount.mean(),
+                     "margin_before_store": g.variable_cm.mean(), "margin_before_store_full_discount": (g.variable_cm - 0.78 * g.discount).mean(),
+                     "first_orders_weeks_1_4": len(f), "ordered_again_pct": 100 * (f.orders >= 2).mean()})
+    a, b = rows
+    gap = a["ordered_again_pct"] - b["ordered_again_pct"]
+    half = 1.96 * np.sqrt(sum(r["ordered_again_pct"] * (100 - r["ordered_again_pct"]) / r["first_orders_weeks_1_4"] for r in rows))
+    # Share of NIGHT15 orders we could lose before stopping the code costs money, with everyone paying the Rs 25 fee.
+    x = night[night.promo_code.notna() & (night.experiment_group == "control")]
+    without = (x.variable_cm + 0.22 * x.discount).mean()
+    a.update(again_gap=gap, again_low=gap - half, again_high=gap + half, can_lose_pct=100 * 0.22 * x.discount.mean() / without,
+             can_lose_pct_full_discount=100 * x.discount.mean() / without)
+    pd.DataFrame(rows).to_csv(OUT / "econ_promo.csv", index=False)
 
 
 def simulate(be, stores, fee=25, orders_lost_pct=0, kept_pct=100, rider_cost=58):
